@@ -2,11 +2,13 @@ import { NextResponse } from 'next/server';
 
 export const maxDuration = 60;
 
-const PROMPT = `You are a nutrition estimator. Look at the meal photo and list each distinct food or drink you can see.
-Estimate portion size from visual cues (plate, utensils, packaging) and give calories and macros for that portion.
+const PROMPT = `You are a nutrition estimator. The photo may show a plated meal, a packaged food (box, wrapper, bag, bottle, can), or a Nutrition Facts label.
+- Packaged food with a visible Nutrition Facts panel: read the printed values exactly. Use the per-serving numbers and, if the package shows servings per container or the photo shows a multi-pack, assume ONE serving or ONE item unless the user note says otherwise. Put the serving in the name, e.g. "Jimmy Dean Sausage, Egg & Cheese Croissant (1 sandwich)".
+- Packaged food with only the front of the box visible: identify the brand and product from the text and use the label values you know for that exact product. Say "(from box, verify)" in the name if you are not sure.
+- Plated or unpackaged food: list each distinct food or drink and estimate portion size from visual cues (plate, utensils, hands).
 Reply with ONLY JSON, no prose, in this exact shape:
-{"items":[{"name":"short food name with portion, e.g. Grilled chicken breast (6 oz)","calories":number,"protein":number,"carbs":number,"fat":number}]}
-Grams for protein, carbs, fat. Use round numbers. If you cannot see food, return {"items":[]}.`;
+{"items":[{"name":"short food name with portion","calories":number,"protein":number,"carbs":number,"fat":number}]}
+Grams for protein, carbs, fat. Use whole numbers. If you cannot see any food or label, return {"items":[]}.`;
 
 export async function POST(req) {
   const key = process.env.AI_GATEWAY_API_KEY;
