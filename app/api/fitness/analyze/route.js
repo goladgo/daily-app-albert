@@ -20,14 +20,14 @@ export async function POST(req) {
   if (image.length > 3_500_000) {
     return NextResponse.json({ error: 'Image too large' }, { status: 413 });
   }
-  const model = process.env.FOOD_AI_MODEL || 'anthropic/claude-haiku-4.5';
+  const model = process.env.FOOD_AI_MODEL || 'google/gemini-2.5-flash';
   try {
     const res = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         model,
-        max_tokens: 800,
+        max_tokens: 2000,
         messages: [
           {
             role: 'user',
