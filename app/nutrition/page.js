@@ -205,7 +205,7 @@ export default function NutritionPage() {
             </button>
             <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
           </div>
-          {aiMsg && <div className="fit-warn">{aiMsg}</div>}
+          {aiMsg && !review && <div className="fit-warn">{aiMsg}</div>}
           {!data.aiEnabled && <div className="fit-dim fit-small">Photo estimates need an AI key set up on the server.</div>}
 
           {review && (
