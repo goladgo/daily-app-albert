@@ -41,7 +41,14 @@ export async function POST(req) {
     });
     if (!res.ok) {
       const t = await res.text();
-      return NextResponse.json({ error: `AI request failed (${res.status})`, detail: t.slice(0, 300) }, { status: 502 });
+      console.error('AI gateway error', res.status, t.slice(0, 500));
+      let msg = '';
+      try { msg = JSON.parse(t)?.error?.message || ''; } catch (e) {}
+      const billing = res.status === 402 || res.status === 403;
+      return NextResponse.json(
+        { error: billing && msg ? `AI Gateway says: ${msg}` : `AI request failed (${res.status})${msg ? `: ${msg}` : ''}` },
+        { status: 502 }
+      );
     }
     const data = await res.json();
     const text = data?.choices?.[0]?.message?.content || '';
