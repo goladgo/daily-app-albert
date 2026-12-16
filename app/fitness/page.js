@@ -97,7 +97,7 @@ export default function FitnessPage() {
   const [showPlans, setShowPlans] = useState(false);
 
   const load = useCallback(async () => {
-    const d = await fetch(`/api/fitness?day=${day}`).then((r) => r.json());
+    const d = await fetch(`/api/fitness?day=${day}&t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json());
     if (!d.error) setData(d);
   }, [day]);
 
@@ -138,12 +138,23 @@ export default function FitnessPage() {
     setBusy(false);
   }
 
+  const [saveErr, setSaveErr] = useState('');
   async function addPast(d, type) {
-    await fetch('/api/fitness/workout', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ day: d, type }),
-    });
-    load();
+    setSaveErr('');
+    try {
+      const res = await fetch('/api/fitness/workout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ day: d, type }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => ({}));
+        setSaveErr(`Couldn't save (${res.status})${j.error ? `: ${j.error}` : ''}`);
+        return;
+      }
+      await load();
+    } catch (e) {
+      setSaveErr("Couldn't reach the server to save.");
+    }
   }
 
   async function undoWorkout(id) {
@@ -215,6 +226,7 @@ export default function FitnessPage() {
       <div className="section">
         <div className="section-title">Monthly tracker</div>
         <div className="fit-dim fit-small" style={{ marginBottom: 6 }}>Tap a day to add a workout or kickboxing session you missed.</div>
+        {saveErr && <div className="fit-warn">{saveErr}</div>}
         <MonthTracker history={history} today={day} onAdd={addPast} onDelete={undoWorkout} />
       </div>
 

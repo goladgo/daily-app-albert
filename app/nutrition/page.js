@@ -63,7 +63,7 @@ export default function NutritionPage() {
   const [goals, setGoals] = useState({});
 
   const load = useCallback(async () => {
-    const d = await fetch(`/api/fitness?day=${day}`).then((r) => r.json());
+    const d = await fetch(`/api/fitness?day=${day}&t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json());
     if (!d.error) setData(d);
   }, [day]);
 
@@ -142,7 +142,7 @@ export default function NutritionPage() {
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok || !Array.isArray(j) || j.length === 0) {
-        setAiMsg(`Couldn't save that meal${j?.error ? `: ${j.error}` : ''}. Your estimate is still here, try Save again.`);
+        setAiMsg(`Couldn't save that meal (${res.status})${j?.error ? `: ${j.error}` : ''}. Your estimate is still here, try Save again.`);
         return;
       }
       setReview(null);
