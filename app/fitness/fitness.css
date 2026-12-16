@@ -49,3 +49,16 @@
 .fit-dot { fill: var(--work); }
 .fit-goal-line { stroke: var(--text-dim); stroke-dasharray: 4 4; stroke-width: 1; }
 .fit-page { padding-bottom: 90px; }
+.fit-cal-nav { display: flex; justify-content: space-between; align-items: center; }
+.fit-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.fit-dow { text-align: center; font-size: 11px; color: var(--text-dim); padding-bottom: 2px; }
+.fit-day { aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 8px; font-size: 13px; background: var(--surface-2); gap: 2px; }
+.fit-day.empty { background: none; }
+.fit-day.trained { border: 1px solid var(--work); }
+.fit-day.today { outline: 2px solid var(--accent); }
+.fit-dots { display: flex; gap: 3px; }
+.fit-dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.fit-dot-lift { background: #818cf8; }
+.fit-dot-kick { background: #f87171; }
+.fit-lift-txt { color: #a5b4fc; }
+.fit-kick-txt { color: #fca5a5; }

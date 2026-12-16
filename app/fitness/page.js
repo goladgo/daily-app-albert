@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import BottomNav from '../components/BottomNav';
 import { LIFT_PLANS, KICK_PLANS, KNEE_NOTE, phaseFor } from '@/lib/fitnessPlans';
 import './fitness.css';
@@ -12,40 +12,56 @@ function localDay() {
   return `${d.getFullYear()}-${m}-${dd}`;
 }
 
-// Shrink a photo before upload so it fits the serverless body limit.
-function resizeImage(file, max = 1024) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * scale);
-      c.height = Math.round(img.height * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL('image/jpeg', 0.8));
-    };
-    img.onerror = reject;
-    img.src = url;
-  });
-}
 
-function Weight({ weights, goal }) {
-  if (!weights.length) return <div className="empty-hint">No weigh-ins yet.</div>;
-  const vals = weights.map((w) => w.lbs);
-  const lo = Math.min(...vals, goal) - 2;
-  const hi = Math.max(...vals, goal) + 2;
-  const W = 300, H = 80;
-  const x = (i) => (weights.length === 1 ? W / 2 : (i / (weights.length - 1)) * W);
-  const y = (v) => H - ((v - lo) / (hi - lo)) * H;
-  const pts = weights.map((w, i) => `${x(i)},${y(w.lbs)}`).join(' ');
+function MonthTracker({ history }) {
+  const today = new Date();
+  const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
+  const byDay = {};
+  history.forEach((w) => { (byDay[w.day] = byDay[w.day] || []).push(w.type); });
+  const first = new Date(cursor.y, cursor.m, 1);
+  const daysInMonth = new Date(cursor.y, cursor.m + 1, 0).getDate();
+  const pad = (n) => String(n).padStart(2, '0');
+  const key = (d) => `${cursor.y}-${pad(cursor.m + 1)}-${pad(d)}`;
+  const cells = [];
+  for (let i = 0; i < first.getDay(); i++) cells.push(null);
+  for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+  let lift = 0, kick = 0, trained = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const t = byDay[key(d)] || [];
+    if (t.length) trained++;
+    lift += t.filter((x) => x === 'lift').length;
+    kick += t.filter((x) => x === 'kick').length;
+  }
+  const isToday = (d) => d && cursor.y === today.getFullYear() && cursor.m === today.getMonth() && d === today.getDate();
+  const shift = (n) => setCursor(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() }; });
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="fit-spark" role="img" aria-label="Weight trend">
-      <line x1="0" x2={W} y1={y(goal)} y2={y(goal)} className="fit-goal-line" />
-      <polyline points={pts} className="fit-line" />
-      {weights.map((w, i) => <circle key={w.day} cx={x(i)} cy={y(w.lbs)} r="3" className="fit-dot" />)}
-    </svg>
+    <div className="fit-card card">
+      <div className="fit-cal-nav">
+        <button className="icon-btn" onClick={() => shift(-1)}>‹</button>
+        <b>{first.toLocaleDateString([], { month: 'long', year: 'numeric' })}</b>
+        <button className="icon-btn" onClick={() => shift(1)}>›</button>
+      </div>
+      <div className="fit-month">
+        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <div key={i} className="fit-dow">{d}</div>)}
+        {cells.map((d, i) => {
+          const t = d ? byDay[key(d)] || [] : [];
+          return (
+            <div key={i} className={`fit-day ${d ? '' : 'empty'} ${t.length ? 'trained' : ''} ${isToday(d) ? 'today' : ''}`}>
+              {d}
+              {t.length > 0 && (
+                <div className="fit-dots">
+                  {t.includes('lift') && <i className="fit-dot-lift" />}
+                  {t.includes('kick') && <i className="fit-dot-kick" />}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="fit-dim fit-small">
+        <b>{trained}</b> days trained this month · <span className="fit-lift-txt">{lift} lifting</span> · <span className="fit-kick-txt">{kick} kickboxing</span>
+      </div>
+    </div>
   );
 }
 
@@ -55,18 +71,6 @@ export default function FitnessPage() {
   const [checked, setChecked] = useState({});
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
-
-  const [mealName, setMealName] = useState('');
-  const [mealCal, setMealCal] = useState('');
-  const [mealPro, setMealPro] = useState('');
-  const [review, setReview] = useState(null); // AI estimate under review
-  const [aiMsg, setAiMsg] = useState('');
-  const [analyzing, setAnalyzing] = useState(false);
-  const fileRef = useRef(null);
-
-  const [weightIn, setWeightIn] = useState('');
-  const [editGoals, setEditGoals] = useState(false);
-  const [goals, setGoals] = useState({});
   const [showPlans, setShowPlans] = useState(false);
 
   const load = useCallback(async () => {
@@ -95,16 +99,11 @@ export default function FitnessPage() {
     );
   }
 
-  const { settings, meals, next, workouts, weights, week } = data;
-  const total = meals.reduce((a, m) => ({
-    cal: a.cal + m.calories, p: a.p + m.protein, c: a.c + m.carbs, f: a.f + m.fat,
-  }), { cal: 0, p: 0, c: 0, f: 0 });
-  const pct = Math.min(100, Math.round((total.cal / settings.calorie_goal) * 100));
-  const left = settings.calorie_goal - total.cal;
-  const latest = weights.length ? weights[weights.length - 1].lbs : null;
+  const { next, workouts, history } = data;
   const phase = phaseFor(next.loop);
   const isLift = next.type === 'lift';
   const doneCount = Object.values(checked).filter(Boolean).length;
+  const plan = next.plan;
 
   async function completeSession() {
     setBusy(true);
@@ -121,87 +120,12 @@ export default function FitnessPage() {
     load();
   }
 
-  async function addManual(e) {
-    e.preventDefault();
-    if (!mealName.trim()) return;
-    await fetch('/api/fitness/meals', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ day, source: 'manual', items: [{ name: mealName, calories: mealCal, protein: mealPro }] }),
-    });
-    setMealName(''); setMealCal(''); setMealPro('');
-    load();
-  }
-
-  async function deleteMeal(id) {
-    await fetch(`/api/fitness/meals/${id}`, { method: 'DELETE' });
-    load();
-  }
-
-  async function onPhoto(e) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    setAnalyzing(true); setAiMsg(''); setReview(null);
-    try {
-      const image = await resizeImage(file);
-      const res = await fetch('/api/fitness/analyze', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image }),
-      });
-      const j = await res.json();
-      if (!res.ok) setAiMsg(j.error || 'Could not analyze that photo.');
-      else if (!j.items.length) setAiMsg('I could not spot any food in that photo. Try a closer shot, or enter it manually.');
-      else setReview(j.items);
-    } catch (err) {
-      setAiMsg('Could not read that photo. Try again or enter it manually.');
-    }
-    setAnalyzing(false);
-  }
-
-  function editReview(i, field, value) {
-    setReview((prev) => prev.map((it, idx) => (idx === i ? { ...it, [field]: value } : it)));
-  }
-
-  async function saveReview() {
-    await fetch('/api/fitness/meals', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ day, source: 'photo', items: review }),
-    });
-    setReview(null);
-    load();
-  }
-
-  async function saveWeight(e) {
-    e.preventDefault();
-    if (!weightIn) return;
-    await fetch('/api/fitness/weight', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ day, lbs: weightIn }),
-    });
-    setWeightIn('');
-    load();
-  }
-
-  async function saveGoals(e) {
-    e.preventDefault();
-    await fetch('/api/fitness/settings', {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(goals),
-    });
-    setEditGoals(false);
-    load();
-  }
-
-  const plan = next.plan;
-
   return (
     <div className="page fit-page">
       <div className="header">
         <div>
           <h1>Fitness</h1>
-          <div className="date">
-            {latest ? `${latest} lb` : '— lb'} → {settings.goal_weight} lb goal
-          </div>
+          <div className="date">{next.liftDone} lifts · {next.kickDone} kickboxing sessions logged</div>
         </div>
       </div>
 
@@ -257,98 +181,9 @@ export default function FitnessPage() {
         </div>
       </div>
 
-      {/* Calories */}
       <div className="section">
-        <div className="section-title">Today's calories</div>
-        <div className="card fit-card">
-          <div className="fit-cal-top">
-            <div><span className="fit-big">{total.cal}</span> <span className="fit-dim">/ {settings.calorie_goal} kcal</span></div>
-            <div className={left > 0 ? 'fit-dim' : 'fit-good'}>{left > 0 ? `${left} to go` : 'Goal hit'}</div>
-          </div>
-          <div className="fit-bar"><div className="fit-bar-fill" style={{ width: `${pct}%` }} /></div>
-          <div className="fit-macros">
-            <span>Protein <b>{Math.round(total.p)}</b>/{settings.protein_goal} g</span>
-            <span>Carbs <b>{Math.round(total.c)}</b> g</span>
-            <span>Fat <b>{Math.round(total.f)}</b> g</span>
-          </div>
-
-          <div className="fit-photo-row">
-            <button className="fit-secondary" onClick={() => fileRef.current?.click()} disabled={analyzing}>
-              {analyzing ? 'Analyzing photo…' : '📷 Log meal from photo'}
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
-          </div>
-          {aiMsg && <div className="fit-warn">{aiMsg}</div>}
-          {!data.aiEnabled && <div className="fit-dim fit-small">Photo estimates need an AI key set up on the server.</div>}
-
-          {review && (
-            <div className="fit-review">
-              <div className="fit-dim">AI estimate. Edit anything that looks off, then save.</div>
-              {review.map((it, i) => (
-                <div className="fit-review-row" key={i}>
-                  <input className="fit-input name" value={it.name} onChange={(e) => editReview(i, 'name', e.target.value)} />
-                  <label>kcal<input className="fit-input num" inputMode="numeric" value={it.calories} onChange={(e) => editReview(i, 'calories', e.target.value)} /></label>
-                  <label>P<input className="fit-input num" inputMode="numeric" value={it.protein} onChange={(e) => editReview(i, 'protein', e.target.value)} /></label>
-                  <label>C<input className="fit-input num" inputMode="numeric" value={it.carbs} onChange={(e) => editReview(i, 'carbs', e.target.value)} /></label>
-                  <label>F<input className="fit-input num" inputMode="numeric" value={it.fat} onChange={(e) => editReview(i, 'fat', e.target.value)} /></label>
-                  <button className="icon-btn" onClick={() => setReview((p) => p.filter((_, x) => x !== i))}>×</button>
-                </div>
-              ))}
-              <div className="fit-row-btns">
-                <button className="fit-primary" onClick={saveReview} disabled={!review.length}>Save meal</button>
-                <button className="fit-secondary" onClick={() => setReview(null)}>Discard</button>
-              </div>
-            </div>
-          )}
-
-          <form className="fit-manual" onSubmit={addManual}>
-            <input className="fit-input name" placeholder="Add food (e.g. 3 eggs + toast)" value={mealName} onChange={(e) => setMealName(e.target.value)} />
-            <input className="fit-input num" placeholder="kcal" inputMode="numeric" value={mealCal} onChange={(e) => setMealCal(e.target.value)} />
-            <input className="fit-input num" placeholder="P g" inputMode="numeric" value={mealPro} onChange={(e) => setMealPro(e.target.value)} />
-            <button type="submit" className="fit-secondary">Add</button>
-          </form>
-
-          {meals.map((m) => (
-            <div className="fit-meal" key={m.id}>
-              <div>
-                <div>{m.name}{m.source === 'photo' && <span className="fit-tag">photo</span>}</div>
-                <div className="fit-dim fit-small">{m.calories} kcal · P {Math.round(m.protein)} · C {Math.round(m.carbs)} · F {Math.round(m.fat)}</div>
-              </div>
-              <button className="icon-btn" onClick={() => deleteMeal(m.id)}>×</button>
-            </div>
-          ))}
-          {meals.length === 0 && <div className="empty-hint">Nothing logged today.</div>}
-
-          {week.length > 1 && (
-            <div className="fit-dim fit-small">
-              7-day average: {Math.round(week.reduce((a, d) => a + d.calories, 0) / week.length)} kcal on logged days
-            </div>
-          )}
-
-          {!editGoals ? (
-            <button className="fit-link" onClick={() => { setGoals(settings); setEditGoals(true); }}>Edit goals</button>
-          ) : (
-            <form className="fit-goals" onSubmit={saveGoals}>
-              <label>Calories<input className="fit-input num" inputMode="numeric" value={goals.calorie_goal} onChange={(e) => setGoals({ ...goals, calorie_goal: e.target.value })} /></label>
-              <label>Protein g<input className="fit-input num" inputMode="numeric" value={goals.protein_goal} onChange={(e) => setGoals({ ...goals, protein_goal: e.target.value })} /></label>
-              <label>Goal lb<input className="fit-input num" inputMode="decimal" value={goals.goal_weight} onChange={(e) => setGoals({ ...goals, goal_weight: e.target.value })} /></label>
-              <button className="fit-secondary" type="submit">Save</button>
-            </form>
-          )}
-        </div>
-      </div>
-
-      {/* Weight */}
-      <div className="section">
-        <div className="section-title">Body weight</div>
-        <div className="card fit-card">
-          <Weight weights={weights} goal={settings.goal_weight} />
-          <div className="fit-dim fit-small">Dashed line = {settings.goal_weight} lb goal. Aim for about 0.5 lb gain per week; if it stalls two weeks, add ~150 kcal.</div>
-          <form className="fit-manual" onSubmit={saveWeight}>
-            <input className="fit-input num wide" placeholder="Today's weight (lb)" inputMode="decimal" value={weightIn} onChange={(e) => setWeightIn(e.target.value)} />
-            <button type="submit" className="fit-secondary">Log</button>
-          </form>
-        </div>
+        <div className="section-title">Monthly tracker</div>
+        <MonthTracker history={history} />
       </div>
 
       {/* History */}
@@ -369,30 +204,6 @@ export default function FitnessPage() {
             </div>
           ))}
         </div>
-      </div>
-
-      {/* Plan library */}
-      <div className="section">
-        <button className="add-toggle" onClick={() => setShowPlans((s) => !s)}>
-          {showPlans ? 'Hide' : 'View'} all plans &amp; progression
-        </button>
-        {showPlans && (
-          <div className="card fit-card">
-            <div className="fit-plan-name">Progression (each loop of 5 lifts)</div>
-            {['Foundation', 'Add reps', 'Add load', 'Add a set'].map((n, i) => (
-              <div key={n} className="fit-dim fit-small"><b>Loop {i + 1}, {n}.</b> {phaseFor(i + 1).tip}</div>
-            ))}
-            <div className="fit-dim fit-small">After loop 4 it repeats with the heavier weights as your new starting point.</div>
-            <div className="fit-plan-name">Lifting plans</div>
-            {LIFT_PLANS.map((p) => (
-              <div key={p.key} className="fit-small"><b>{p.key} · {p.name}</b><span className="fit-dim"> ({p.focus})</span></div>
-            ))}
-            <div className="fit-plan-name">Kickboxing sessions</div>
-            {KICK_PLANS.map((p) => (
-              <div key={p.key} className="fit-small"><b>{p.key} · {p.name}</b><span className="fit-dim"> ({p.focus})</span></div>
-            ))}
-          </div>
-        )}
       </div>
 
       <BottomNav />

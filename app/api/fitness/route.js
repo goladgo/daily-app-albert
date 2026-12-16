@@ -10,13 +10,14 @@ export async function GET(req) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day || '')) {
     return NextResponse.json({ error: 'day=YYYY-MM-DD required' }, { status: 400 });
   }
-  const [settings, meals, workouts, weights, week] = await Promise.all([
+  const [settings, meals, workouts, weights, week, history] = await Promise.all([
     sql`SELECT calorie_goal, protein_goal, goal_weight FROM fitness_settings WHERE id = 1`,
     sql`SELECT id, name, calories, protein, carbs, fat, source FROM fitness_meals WHERE day = ${day}::date ORDER BY id`,
     sql`SELECT id, day::text AS day, type, plan_key, plan_name, notes FROM fitness_workouts ORDER BY id DESC LIMIT 200`,
     sql`SELECT day::text AS day, lbs FROM fitness_weights ORDER BY day DESC LIMIT 90`,
     sql`SELECT day::text AS day, COALESCE(SUM(calories),0)::int AS calories FROM fitness_meals
         WHERE day > ${day}::date - 7 AND day <= ${day}::date GROUP BY day ORDER BY day`,
+    sql`SELECT day::text AS day, type FROM fitness_workouts WHERE day > ${day}::date - 400 ORDER BY day`,
   ]);
   const wk = workouts.rows;
   return NextResponse.json({
@@ -26,6 +27,7 @@ export async function GET(req) {
     next: nextSession(wk),
     weights: weights.rows.map((w) => ({ day: w.day, lbs: Number(w.lbs) })).reverse(),
     week: week.rows,
+    history: history.rows,
     aiEnabled: !!process.env.AI_GATEWAY_API_KEY,
   });
 }
