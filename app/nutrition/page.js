@@ -134,12 +134,22 @@ export default function NutritionPage() {
   }
 
   async function saveReview() {
-    await fetch('/api/fitness/meals', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ day, source: 'photo', items: review }),
-    });
-    setReview(null);
-    load();
+    setAiMsg('');
+    try {
+      const res = await fetch('/api/fitness/meals', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ day, source: 'photo', items: review }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(j) || j.length === 0) {
+        setAiMsg(`Couldn't save that meal${j?.error ? `: ${j.error}` : ''}. Your estimate is still here, try Save again.`);
+        return;
+      }
+      setReview(null);
+      await load();
+    } catch (e) {
+      setAiMsg("Couldn't reach the server to save. Your estimate is still here, try Save again.");
+    }
   }
 
   async function saveWeight(e) {
@@ -211,6 +221,7 @@ export default function NutritionPage() {
                   <button className="icon-btn" onClick={() => setReview((p) => p.filter((_, x) => x !== i))}>×</button>
                 </div>
               ))}
+              {aiMsg && <div className="fit-warn">{aiMsg}</div>}
               <div className="fit-row-btns">
                 <button className="fit-primary" onClick={saveReview} disabled={!review.length}>Save meal</button>
                 <button className="fit-secondary" onClick={() => setReview(null)}>Discard</button>

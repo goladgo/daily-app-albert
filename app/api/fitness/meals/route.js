@@ -7,6 +7,15 @@ const num = (v) => {
 };
 
 export async function POST(req) {
+  try {
+    return await handle(req);
+  } catch (e) {
+    console.error('fitness meals POST failed', e);
+    return NextResponse.json({ error: String(e?.message || e).slice(0, 200) }, { status: 500 });
+  }
+}
+
+async function handle(req) {
   await ensureFitnessTables();
   const body = await req.json();
   const day = body.day;
