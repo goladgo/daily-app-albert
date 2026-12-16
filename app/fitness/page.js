@@ -13,11 +13,13 @@ function localDay() {
 }
 
 
-function MonthTracker({ history }) {
+function MonthTracker({ history, today: todayStr, onAdd, onDelete }) {
+  const [selected, setSelected] = useState(null);
   const today = new Date();
   const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
   const byDay = {};
   history.forEach((w) => { (byDay[w.day] = byDay[w.day] || []).push(w.type); });
+  const entries = selected ? history.filter((w) => w.day === selected) : [];
   const first = new Date(cursor.y, cursor.m, 1);
   const daysInMonth = new Date(cursor.y, cursor.m + 1, 0).getDate();
   const pad = (n) => String(n).padStart(2, '0');
@@ -46,7 +48,12 @@ function MonthTracker({ history }) {
         {cells.map((d, i) => {
           const t = d ? byDay[key(d)] || [] : [];
           return (
-            <div key={i} className={`fit-day ${d ? '' : 'empty'} ${t.length ? 'trained' : ''} ${isToday(d) ? 'today' : ''}`}>
+            <div
+              key={i}
+              role={d ? 'button' : undefined}
+              onClick={() => d && key(d) <= todayStr && setSelected(selected === key(d) ? null : key(d))}
+              className={`fit-day ${d ? '' : 'empty'} ${t.length ? 'trained' : ''} ${isToday(d) ? 'today' : ''} ${d && key(d) > todayStr ? 'future' : ''} ${d && selected === key(d) ? 'selected' : ''}`}
+            >
               {d}
               {t.length > 0 && (
                 <div className="fit-dots">
@@ -58,6 +65,22 @@ function MonthTracker({ history }) {
           );
         })}
       </div>
+      {selected && (
+        <div className="fit-daypanel">
+          <b>{new Date(selected + 'T12:00:00').toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</b>
+          {entries.length === 0 && <div className="fit-dim fit-small">Nothing logged. Add what you did:</div>}
+          {entries.map((w) => (
+            <div className="fit-meal" key={w.id}>
+              <div><span className={`fit-badge ${w.type}`}>{w.type === 'lift' ? 'Workout' : 'Kickboxing'}</span> {w.plan_name}</div>
+              <button className="icon-btn" title="Remove" onClick={() => onDelete(w.id)}>×</button>
+            </div>
+          ))}
+          <div className="fit-row-btns">
+            <button className="fit-secondary" onClick={() => onAdd(selected, 'lift')}>+ Workout</button>
+            <button className="fit-secondary" onClick={() => onAdd(selected, 'kick')}>+ Kickboxing</button>
+          </div>
+        </div>
+      )}
       <div className="fit-dim fit-small">
         <b>{trained}</b> days trained this month · <span className="fit-lift-txt">{lift} lifting</span> · <span className="fit-kick-txt">{kick} kickboxing</span>
       </div>
@@ -113,6 +136,14 @@ export default function FitnessPage() {
     });
     await load();
     setBusy(false);
+  }
+
+  async function addPast(d, type) {
+    await fetch('/api/fitness/workout', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ day: d, type }),
+    });
+    load();
   }
 
   async function undoWorkout(id) {
@@ -183,7 +214,8 @@ export default function FitnessPage() {
 
       <div className="section">
         <div className="section-title">Monthly tracker</div>
-        <MonthTracker history={history} />
+        <div className="fit-dim fit-small" style={{ marginBottom: 6 }}>Tap a day to add a workout or kickboxing session you missed.</div>
+        <MonthTracker history={history} today={day} onAdd={addPast} onDelete={undoWorkout} />
       </div>
 
       {/* History */}
