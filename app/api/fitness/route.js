@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+
 import { sql, ensureFitnessTables, nextSession } from '@/lib/fitness';
 
 export async function GET(req) {

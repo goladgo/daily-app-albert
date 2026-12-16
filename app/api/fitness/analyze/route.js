@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
+
 export const maxDuration = 60;
 
 const PROMPT = `You are a nutrition estimator. The photo may show a plated meal, a packaged food (box, wrapper, bag, bottle, can), or a Nutrition Facts label.

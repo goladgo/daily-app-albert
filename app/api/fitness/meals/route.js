@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
+export const fetchCache = 'force-no-store';
 import { sql, ensureFitnessTables } from '@/lib/fitness';
 
 const num = (v) => {
