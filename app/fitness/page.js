@@ -206,6 +206,30 @@ export default function FitnessPage() {
         </div>
       </div>
 
+      {/* Plan library */}
+      <div className="section">
+        <button className="add-toggle" onClick={() => setShowPlans((s) => !s)}>
+          {showPlans ? 'Hide' : 'View'} all plans &amp; progression
+        </button>
+        {showPlans && (
+          <div className="card fit-card">
+            <div className="fit-plan-name">Progression (each loop of 5 lifts)</div>
+            {['Foundation', 'Add reps', 'Add load', 'Add a set'].map((n, i) => (
+              <div key={n} className="fit-dim fit-small"><b>Loop {i + 1}, {n}.</b> {phaseFor(i + 1).tip}</div>
+            ))}
+            <div className="fit-dim fit-small">After loop 4 it repeats with the heavier weights as your new starting point.</div>
+            <div className="fit-plan-name">Lifting plans</div>
+            {LIFT_PLANS.map((p) => (
+              <div key={p.key} className="fit-small"><b>{p.key} · {p.name}</b><span className="fit-dim"> ({p.focus})</span></div>
+            ))}
+            <div className="fit-plan-name">Kickboxing sessions</div>
+            {KICK_PLANS.map((p) => (
+              <div key={p.key} className="fit-small"><b>{p.key} · {p.name}</b><span className="fit-dim"> ({p.focus})</span></div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <BottomNav />
     </div>
   );
