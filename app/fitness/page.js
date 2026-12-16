@@ -95,6 +95,7 @@ export default function FitnessPage() {
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPlans, setShowPlans] = useState(false);
+  const [saveErr, setSaveErr] = useState('');
 
   const load = useCallback(async () => {
     const d = await fetch(`/api/fitness?day=${day}&t=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json());
@@ -138,7 +139,6 @@ export default function FitnessPage() {
     setBusy(false);
   }
 
-  const [saveErr, setSaveErr] = useState('');
   async function addPast(d, type) {
     setSaveErr('');
     try {
