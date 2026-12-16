@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation';
 
 const TABS = [
   { href: '/', label: 'Home' },
-  { href: '/work', label: 'Work' },
-  { href: '/personal', label: 'Personal' },
+  { href: '/fitness', label: 'Fitness' },
 ];
 
 export default function BottomNav() {

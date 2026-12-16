@@ -3,7 +3,7 @@ import SwipeNav from './components/SwipeNav';
 
 export const metadata = {
   title: 'Daily',
-  description: 'Your daily hub — schedule, reminders, groceries, brain dump.',
+  description: 'Your daily hub — schedule, reminders, fitness, groceries, brain dump.',
   manifest: '/manifest.json',
 };
 

@@ -1,0 +1,51 @@
+.fit-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.fit-dim { color: var(--text-dim); }
+.fit-small { font-size: 12px; }
+.fit-good { color: var(--work); font-weight: 600; }
+.fit-warn { color: var(--reminder); font-size: 13px; }
+.fit-next-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.fit-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; }
+.fit-badge.lift { background: rgba(79,70,229,.2); color: #a5b4fc; }
+.fit-badge.kick { background: rgba(239,68,68,.18); color: #fca5a5; }
+.fit-plan-name { font-size: 18px; font-weight: 700; }
+.fit-tip { font-size: 13px; color: var(--text-dim); background: var(--surface-2); padding: 8px 10px; border-radius: 8px; }
+.fit-list { display: flex; flex-direction: column; gap: 2px; }
+.fit-ex { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-bottom: 1px solid var(--border); font-size: 14px; cursor: pointer; }
+.fit-ex:last-child { border-bottom: none; }
+.fit-ex input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--work); }
+.fit-ex.done span { opacity: .5; text-decoration: line-through; }
+.fit-note { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+.fit-progress { font-size: 12px; }
+.fit-knee { font-size: 11px; color: var(--text-dim); line-height: 1.4; }
+.fit-input { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px; font-size: 14px; min-width: 0; }
+.fit-input.name { flex: 1; }
+.fit-input.num { width: 64px; text-align: center; padding: 10px 4px; }
+.fit-input.wide { width: auto; flex: 1; text-align: left; padding: 10px; }
+.fit-primary { background: var(--work); border: none; color: #fff; font-weight: 700; padding: 12px; border-radius: 10px; font-size: 15px; }
+.fit-primary:disabled { opacity: .6; }
+.fit-secondary { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); font-weight: 600; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.fit-link { background: none; border: none; color: var(--accent); font-size: 13px; text-align: left; padding: 0; }
+.fit-cal-top { display: flex; justify-content: space-between; align-items: baseline; }
+.fit-big { font-size: 30px; font-weight: 800; }
+.fit-bar { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.fit-bar-fill { height: 100%; background: var(--work); transition: width .3s; }
+.fit-macros { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; color: var(--text-dim); }
+.fit-macros b { color: var(--text); }
+.fit-photo-row { display: flex; }
+.fit-photo-row .fit-secondary { flex: 1; }
+.fit-manual, .fit-goals { display: flex; gap: 6px; align-items: center; }
+.fit-goals { flex-wrap: wrap; align-items: flex-end; }
+.fit-goals label, .fit-review-row label { display: flex; flex-direction: column; font-size: 11px; color: var(--text-dim); gap: 2px; }
+.fit-review { background: var(--surface-2); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.fit-review-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.fit-review-row .fit-input.name { flex: 1 1 100%; }
+.fit-row-btns { display: flex; gap: 8px; }
+.fit-row-btns .fit-primary { flex: 1; }
+.fit-meal { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.fit-meal:last-child { border-bottom: none; }
+.fit-tag { font-size: 10px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--surface-2); color: var(--text-dim); }
+.fit-spark { width: 100%; height: 90px; }
+.fit-line { fill: none; stroke: var(--work); stroke-width: 2; }
+.fit-dot { fill: var(--work); }
+.fit-goal-line { stroke: var(--text-dim); stroke-dasharray: 4 4; stroke-width: 1; }
+.fit-page { padding-bottom: 90px; }

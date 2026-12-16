@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
-const TABS = ['/', '/work', '/personal'];
+const TABS = ['/', '/fitness'];
 const SWIPE_THRESHOLD = 60;
 
 export default function SwipeNav({ children }) {
